@@ -1,0 +1,8 @@
+{
+  "name": "astrabot",
+  "version": "0.1.0",
+  "description": "AstraBot - bot de WhatsApp multifuncional",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED"
+}
