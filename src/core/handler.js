@@ -16,6 +16,9 @@ import '../commands/rules.js';
 import '../commands/gestion.js';
 import '../commands/moderation.js';
 import '../commands/search.js';
+import '../commands/pets.js';
+import '../commands/economy.js';
+import '../commands/casino.js';
 import { attachWelcome } from './welcome.js';
 
 const nlChar = String.fromCharCode(10);
