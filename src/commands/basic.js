@@ -7,7 +7,7 @@ const CATEGORIES = {
   admin: ['addadmin', 'deladmin', 'addowner', 'admins', 'stats'],
 };
 
-function categoryOf(cmd) {
+export function categoryOf(cmd) {
   if (cmd.category) return cmd.category;
   for (const [name, ids] of Object.entries(CATEGORIES)) {
     if (ids.includes(cmd.id)) return name;

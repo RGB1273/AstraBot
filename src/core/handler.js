@@ -1,4 +1,4 @@
-import { resolve, suggest } from './registry.js';
+import { resolve, suggestMany, popular, formatSuggestions } from './registry.js';
 import { enqueue } from './queue.js';
 import { roleOf, senderOf, canRun, numberOf } from './permissions.js';
 import { check } from './safecore.js';
@@ -15,6 +15,7 @@ import '../commands/group.js';
 import '../commands/rules.js';
 import '../commands/gestion.js';
 import '../commands/moderation.js';
+import '../commands/search.js';
 import { attachWelcome } from './welcome.js';
 
 const nlChar = String.fromCharCode(10);
@@ -60,6 +61,13 @@ export function attachHandler(sock, config) {
         }
 
         const parsed = parseCommand(text, prefix);
+        if (!parsed && text.trim() === prefix && (!group || group.enabled)) {
+          if (role === 'owner' || check(senderOf(msg)) === 'ok') {
+            const starters = popular(['menu', 'commands', 'search', 'ping'], (c) => canRun(role, c.role));
+            await reply(msg, formatSuggestions(prefix, starters, true));
+          }
+          continue;
+        }
         if (!parsed) continue;
 
         if (group && !group.enabled && parsed.name !== 'on') continue;
@@ -75,8 +83,8 @@ export function attachHandler(sock, config) {
 
         const cmd = resolve(parsed.name);
         if (!cmd) {
-          const guess = suggest(parsed.name);
-          if (guess) await reply(msg, 'Comando no encontrado. Quizas quisiste decir: ' + prefix + guess);
+          const guess = suggestMany(parsed.name, (c) => canRun(role, c.role), 3);
+          if (guess.length > 0) await reply(msg, formatSuggestions(prefix, guess));
           continue;
         }
 
