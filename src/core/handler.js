@@ -2,8 +2,10 @@ import { resolve, suggest } from './registry.js';
 import { enqueue } from './queue.js';
 import { roleOf, senderOf, canRun } from './permissions.js';
 import { check } from './safecore.js';
+import { getGroup, trackCommand } from './tracker.js';
 import { log } from '../infra/logger.js';
 import '../commands/admin.js';
+import '../commands/stats.js';
 
 export function extractText(msg) {
   const m = msg.message;
@@ -35,6 +37,9 @@ export function attachHandler(sock, config) {
 
         const role = roleOf(msg);
 
+        const group = getGroup(msg);
+        if (group && !group.enabled && parsed.name !== 'on') continue;
+
         if (role !== 'owner') {
           const verdict = check(senderOf(msg));
           if (verdict === 'drop') continue;
@@ -56,6 +61,7 @@ export function attachHandler(sock, config) {
           continue;
         }
 
+        trackCommand(msg);
         log.info({ cmd: cmd.id, role, from: msg.key.remoteJid }, 'Comando recibido');
         await cmd.run({ sock, msg, args: parsed.args, prefix, role, reply: (t) => reply(msg, t) });
       } catch (err) {

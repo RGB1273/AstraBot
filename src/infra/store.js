@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const file = path.join(process.cwd(), 'data', 'db.json');
-const defaults = { owners: [], admins: [] };
+const defaults = { owners: [], admins: [], users: {}, groups: {}, stats: { commands: 0, since: Date.now() } };
 
 function load() {
   try {
@@ -20,3 +20,20 @@ export function save() {
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
   fs.renameSync(tmp, file);
 }
+
+let timer = null;
+
+export function saveSoon(ms = 3000) {
+  if (timer) return;
+  timer = setTimeout(() => {
+    timer = null;
+    save();
+  }, ms);
+  timer.unref?.();
+}
+
+process.on('exit', () => {
+  try {
+    save();
+  } catch {}
+});
