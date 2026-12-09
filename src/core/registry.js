@@ -2,6 +2,7 @@ const commands = new Map();
 const lookup = new Map();
 
 export function register(cmd) {
+  if (cmd.cooldown > 5) cmd.cooldown = 5;
   commands.set(cmd.id, cmd);
   lookup.set(cmd.id, cmd);
   for (const alias of cmd.aliases || []) lookup.set(alias, cmd);

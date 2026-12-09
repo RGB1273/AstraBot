@@ -10,6 +10,7 @@ import '../commands/admin.js';
 import '../commands/stats.js';
 import '../commands/group.js';
 import '../commands/rules.js';
+import '../commands/gestion.js';
 import { attachWelcome } from './welcome.js';
 
 export function extractText(msg) {
