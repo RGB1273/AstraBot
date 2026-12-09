@@ -4,5 +4,12 @@
   "description": "AstraBot - bot de WhatsApp multifuncional",
   "type": "module",
   "private": true,
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "baileys": "^7.1.1",
+    "pino": "^10.4.0"
+  },
+  "scripts": {
+    "start": "node index.js"
+  }
 }
