@@ -2,6 +2,7 @@ import makeWASocket, { useMultiFileAuthState, DisconnectReason } from 'baileys';
 import readline from 'node:readline/promises';
 import { log, baileysLog } from '../infra/logger.js';
 import { getPaths } from '../infra/paths.js';
+import { cachedMeta } from '../core/groupcache.js';
 import { attachHandler } from '../core/handler.js';
 import '../commands/basic.js';
 
@@ -52,7 +53,7 @@ export async function startConnection(config) {
 
   async function connect() {
     const { state, saveCreds } = await useMultiFileAuthState(paths.auth);
-    const sock = makeWASocket({ auth: state, logger: baileysLog });
+    const sock = makeWASocket({ auth: state, logger: baileysLog, cachedGroupMetadata: async (jid) => cachedMeta(jid) });
     current = sock;
     let pairingAsked = false;
 

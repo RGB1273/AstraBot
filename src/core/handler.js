@@ -1,25 +1,29 @@
 import { resolve, suggest } from './registry.js';
 import { enqueue } from './queue.js';
-import { roleOf, senderOf, canRun } from './permissions.js';
+import { roleOf, senderOf, canRun, numberOf } from './permissions.js';
 import { check } from './safecore.js';
 import { remaining } from './cooldown.js';
 import { isGroupAdmin } from './groupadmin.js';
+import { attachGroupCache } from './groupcache.js';
 import { getGroup, trackCommand } from './tracker.js';
+import { db } from '../infra/store.js';
+import { hasLink, isBanned, handleLink } from './moderation.js';
 import { log } from '../infra/logger.js';
 import '../commands/admin.js';
 import '../commands/stats.js';
 import '../commands/group.js';
 import '../commands/rules.js';
 import '../commands/gestion.js';
+import '../commands/moderation.js';
 import { attachWelcome } from './welcome.js';
+
+const nlChar = String.fromCharCode(10);
 
 export function extractText(msg) {
   const m = msg.message;
   if (!m) return '';
   return m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || '';
 }
-
-const nlChar = String.fromCharCode(10);
 
 export function parseCommand(text, prefix) {
   const clean = text.trim();
@@ -31,6 +35,7 @@ export function parseCommand(text, prefix) {
 
 export function attachHandler(sock, config) {
   const prefix = config.prefix || '#';
+  attachGroupCache(sock);
   attachWelcome(sock);
 
   const reply = (msg, text) =>
@@ -41,13 +46,22 @@ export function attachHandler(sock, config) {
     for (const msg of messages) {
       try {
         if (!msg.message || msg.key.remoteJid === 'status@broadcast') continue;
-        const parsed = parseCommand(extractText(msg), prefix);
-        if (!parsed) continue;
+        const text = extractText(msg);
+        const group = getGroup(msg);
 
         let role = roleOf(msg);
-        if (role === 'user' && (await isGroupAdmin(sock, msg))) role = 'admin';
+        const needsAdminCheck = Boolean(group) && role === 'user';
+        if (needsAdminCheck && (await isGroupAdmin(sock, msg))) role = 'admin';
 
-        const group = getGroup(msg);
+        if (role !== 'owner' && (isBanned(numberOf(senderOf(msg))) || db.maintenance)) continue;
+
+        if (group && group.enabled && group.antilink && role === 'user' && !msg.key.fromMe && hasLink(text)) {
+          if (await handleLink(sock, msg, group)) continue;
+        }
+
+        const parsed = parseCommand(text, prefix);
+        if (!parsed) continue;
+
         if (group && !group.enabled && parsed.name !== 'on') continue;
 
         if (role !== 'owner') {

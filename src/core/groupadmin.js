@@ -1,10 +1,12 @@
+import { getGroupMeta } from './groupcache.js';
+
 const cache = new Map();
 const TTL_MS = 60000;
 
 async function getAdmins(sock, jid) {
   const hit = cache.get(jid);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.ids;
-  const meta = await sock.groupMetadata(jid);
+  const meta = await getGroupMeta(sock, jid);
   const ids = new Set();
   for (const p of meta.participants || []) {
     if (!p.admin) continue;
