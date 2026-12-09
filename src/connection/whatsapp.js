@@ -2,6 +2,8 @@ import makeWASocket, { useMultiFileAuthState, DisconnectReason } from 'baileys';
 import readline from 'node:readline/promises';
 import { log, baileysLog } from '../infra/logger.js';
 import { getPaths } from '../infra/paths.js';
+import { attachHandler } from '../core/handler.js';
+import '../commands/basic.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -55,6 +57,7 @@ export async function startConnection(config) {
     let pairingAsked = false;
 
     sock.ev.on('creds.update', saveCreds);
+    attachHandler(sock, config);
 
     sock.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect, qr } = update;
