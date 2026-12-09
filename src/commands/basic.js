@@ -3,7 +3,7 @@ import { canRun } from '../core/permissions.js';
 
 const CATEGORIES = {
   general: ['ping', 'menu', 'commands', 'info', 'myrole'],
-  grupos: ['kick', 'welcome', 'on', 'off'],
+  grupos: ['kick', 'welcome', 'on', 'off', 'rules', 'setrules', 'delrules'],
   admin: ['addadmin', 'deladmin', 'addowner', 'admins', 'stats'],
 };
 

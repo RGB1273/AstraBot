@@ -9,6 +9,7 @@ import { log } from '../infra/logger.js';
 import '../commands/admin.js';
 import '../commands/stats.js';
 import '../commands/group.js';
+import '../commands/rules.js';
 import { attachWelcome } from './welcome.js';
 
 export function extractText(msg) {
@@ -17,10 +18,12 @@ export function extractText(msg) {
   return m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.videoMessage?.caption || '';
 }
 
+const nlChar = String.fromCharCode(10);
+
 export function parseCommand(text, prefix) {
   const clean = text.trim();
   if (!clean.startsWith(prefix)) return null;
-  const parts = clean.slice(prefix.length).trim().split(' ').filter(Boolean);
+  const parts = clean.slice(prefix.length).trim().split(nlChar).join(' ').split(' ').filter(Boolean);
   if (parts.length === 0) return null;
   return { name: parts[0].toLowerCase(), args: parts.slice(1) };
 }
