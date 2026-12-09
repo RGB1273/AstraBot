@@ -167,4 +167,4 @@ logs/
 *.log
 *.sqlite
 *.sqlite-wal
-*.sqlite-shm
+*.sqlite-shmtools/emoji-cache/

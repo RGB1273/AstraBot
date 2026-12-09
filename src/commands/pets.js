@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { register } from '../core/registry.js';
 import { db, saveSoon } from '../infra/store.js';
 import { enqueue } from '../core/queue.js';
@@ -44,6 +46,18 @@ async function sendPhoto(sock, msg, pet, text) {
     return;
   }
   await enqueue(jid, () => sock.sendMessage(jid, { image: buf, caption: text }, { quoted: msg }));
+}
+
+async function sendChestVideo(sock, msg, chest) {
+  try {
+    const file = path.join(process.cwd(), 'assets', 'chests', 'cofre-' + chest.id + '.mp4');
+    if (!fs.existsSync(file)) return;
+    const jid = msg.key.remoteJid;
+    const video = fs.readFileSync(file);
+    const text = chest.icon + ' Abriendo ' + chest.name + '...';
+    await enqueue(jid, () => sock.sendMessage(jid, { video, gifPlayback: true, mimetype: 'video/mp4', caption: text }, { quoted: msg }));
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+  } catch {}
 }
 
 function timeLeft(ms) {
@@ -236,6 +250,7 @@ define({
     } else {
       comment = line('dup', mode, { pet: results[0].pet.name, refund: formatMoney(refundTotal) });
     }
+    await sendChestVideo(sock, msg, chest);
     await reply(chest.icon + ' ' + chest.name + ' x' + count + ' (' + formatMoney(cost) + ')' + NL + rows.join(NL) + NL + NL + comment);
     for (const pet of fresh.slice(0, 3)) await sendPhoto(sock, msg, pet, caption(pet));
   },
