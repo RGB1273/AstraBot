@@ -1,4 +1,30 @@
-import { register, listCommands } from '../core/registry.js';
+import { register, listCommands, resolve } from '../core/registry.js';
+import { canRun } from '../core/permissions.js';
+
+const CATEGORIES = {
+  general: ['ping', 'menu', 'commands', 'info', 'myrole'],
+  grupos: ['kick', 'welcome', 'on', 'off'],
+  admin: ['addadmin', 'deladmin', 'addowner', 'admins', 'stats'],
+};
+
+function categoryOf(cmd) {
+  if (cmd.category) return cmd.category;
+  for (const [name, ids] of Object.entries(CATEGORIES)) {
+    if (ids.includes(cmd.id)) return name;
+  }
+  return 'otros';
+}
+
+function visibleByCategory(role) {
+  const result = new Map();
+  for (const cmd of listCommands()) {
+    if (!canRun(role, cmd.role)) continue;
+    const cat = categoryOf(cmd);
+    if (!result.has(cat)) result.set(cat, []);
+    result.get(cat).push(cmd);
+  }
+  return result;
+}
 
 register({
   id: 'ping',
@@ -15,19 +41,30 @@ register({
   id: 'commands',
   aliases: ['comandos', 'cmds'],
   description: 'Lista todos los comandos',
-  async run({ prefix, reply }) {
-    const lines = listCommands().map((c) => prefix + c.id + ' - ' + c.description);
-    await reply('Comandos disponibles:' + String.fromCharCode(10) + lines.join(String.fromCharCode(10)));
+  async run({ prefix, role, reply }) {
+    const nl = String.fromCharCode(10);
+    const lines = listCommands()
+      .filter((c) => canRun(role, c.role))
+      .map((c) => prefix + c.id + ' - ' + c.description);
+    await reply('Comandos disponibles:' + nl + lines.join(nl));
   },
 });
 
 register({
   id: 'menu',
   aliases: ['help', 'ayuda'],
-  description: 'Muestra el menu principal',
-  async run({ prefix, reply }) {
+  description: 'Menu por categorias',
+  async run({ args, prefix, role, reply }) {
     const nl = String.fromCharCode(10);
-    const lines = listCommands().map((c) => '- ' + prefix + c.id);
-    await reply('AstraBot - Menu' + nl + lines.join(nl) + nl + 'Usa ' + prefix + 'commands para ver descripciones.');
+    const cats = visibleByCategory(role);
+    const wanted = (args[0] || '').toLowerCase();
+
+    if (wanted && cats.has(wanted)) {
+      const lines = cats.get(wanted).map((c) => prefix + c.id + ' - ' + c.description);
+      return reply('Categoria: ' + wanted + nl + lines.join(nl));
+    }
+
+    const lines = [...cats.entries()].map(([name, list]) => '- ' + prefix + 'menu ' + name + ' (' + list.length + ')');
+    await reply('AstraBot - Menu' + nl + lines.join(nl) + nl + 'Ejemplo: ' + prefix + 'menu general');
   },
 });

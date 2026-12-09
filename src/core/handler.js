@@ -6,6 +6,8 @@ import { getGroup, trackCommand } from './tracker.js';
 import { log } from '../infra/logger.js';
 import '../commands/admin.js';
 import '../commands/stats.js';
+import '../commands/group.js';
+import { attachWelcome } from './welcome.js';
 
 export function extractText(msg) {
   const m = msg.message;
@@ -23,6 +25,7 @@ export function parseCommand(text, prefix) {
 
 export function attachHandler(sock, config) {
   const prefix = config.prefix || '#';
+  attachWelcome(sock);
 
   const reply = (msg, text) =>
     enqueue(msg.key.remoteJid, () => sock.sendMessage(msg.key.remoteJid, { text }, { quoted: msg }));
