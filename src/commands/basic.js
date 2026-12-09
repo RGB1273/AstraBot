@@ -29,6 +29,7 @@ function visibleByCategory(role) {
 register({
   id: 'ping',
   aliases: ['p'],
+  cooldown: 3,
   description: 'Comprueba que el bot responde',
   async run({ msg, reply }) {
     const now = Math.floor(Date.now() / 1000);

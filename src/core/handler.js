@@ -2,6 +2,8 @@ import { resolve, suggest } from './registry.js';
 import { enqueue } from './queue.js';
 import { roleOf, senderOf, canRun } from './permissions.js';
 import { check } from './safecore.js';
+import { remaining } from './cooldown.js';
+import { isGroupAdmin } from './groupadmin.js';
 import { getGroup, trackCommand } from './tracker.js';
 import { log } from '../infra/logger.js';
 import '../commands/admin.js';
@@ -38,7 +40,8 @@ export function attachHandler(sock, config) {
         const parsed = parseCommand(extractText(msg), prefix);
         if (!parsed) continue;
 
-        const role = roleOf(msg);
+        let role = roleOf(msg);
+        if (role === 'user' && (await isGroupAdmin(sock, msg))) role = 'admin';
 
         const group = getGroup(msg);
         if (group && !group.enabled && parsed.name !== 'on') continue;
@@ -62,6 +65,14 @@ export function attachHandler(sock, config) {
         if (!canRun(role, cmd.role)) {
           await reply(msg, 'No tienes permiso para usar ' + prefix + cmd.id);
           continue;
+        }
+
+        if (role !== 'owner') {
+          const wait = remaining(senderOf(msg), cmd);
+          if (wait > 0) {
+            await reply(msg, 'Espera ' + wait + ' s para volver a usar ' + prefix + cmd.id);
+            continue;
+          }
         }
 
         trackCommand(msg);

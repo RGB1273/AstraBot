@@ -1,6 +1,6 @@
 import { register } from '../core/registry.js';
 import { db, save } from '../infra/store.js';
-import { numberOf, roleOf } from '../core/permissions.js';
+import { numberOf } from '../core/permissions.js';
 
 function targetNumber(msg, args) {
   const mentioned = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid;
@@ -28,8 +28,8 @@ register({
   id: 'myrole',
   aliases: ['mirol'],
   description: 'Muestra tu rol',
-  async run({ msg, reply }) {
-    await reply('Tu rol: ' + roleOf(msg));
+  async run({ role, reply }) {
+    await reply('Tu rol: ' + role);
   },
 });
 

@@ -12,6 +12,14 @@ function load() {
   }
 }
 
+function backup() {
+  try {
+    if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak');
+  } catch {}
+}
+
+backup();
+
 export const db = load();
 
 export function save() {
