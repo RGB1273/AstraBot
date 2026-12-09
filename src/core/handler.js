@@ -1,6 +1,9 @@
 import { resolve, suggest } from './registry.js';
 import { enqueue } from './queue.js';
+import { roleOf, senderOf, canRun } from './permissions.js';
+import { check } from './safecore.js';
 import { log } from '../infra/logger.js';
+import '../commands/admin.js';
 
 export function extractText(msg) {
   const m = msg.message;
@@ -30,6 +33,17 @@ export function attachHandler(sock, config) {
         const parsed = parseCommand(extractText(msg), prefix);
         if (!parsed) continue;
 
+        const role = roleOf(msg);
+
+        if (role !== 'owner') {
+          const verdict = check(senderOf(msg));
+          if (verdict === 'drop') continue;
+          if (verdict === 'warn') {
+            await reply(msg, 'Vas muy rapido. Espera 30 segundos antes de usar mas comandos.');
+            continue;
+          }
+        }
+
         const cmd = resolve(parsed.name);
         if (!cmd) {
           const guess = suggest(parsed.name);
@@ -37,8 +51,13 @@ export function attachHandler(sock, config) {
           continue;
         }
 
-        log.info({ cmd: cmd.id, from: msg.key.remoteJid }, 'Comando recibido');
-        await cmd.run({ sock, msg, args: parsed.args, prefix, reply: (t) => reply(msg, t) });
+        if (!canRun(role, cmd.role)) {
+          await reply(msg, 'No tienes permiso para usar ' + prefix + cmd.id);
+          continue;
+        }
+
+        log.info({ cmd: cmd.id, role, from: msg.key.remoteJid }, 'Comando recibido');
+        await cmd.run({ sock, msg, args: parsed.args, prefix, role, reply: (t) => reply(msg, t) });
       } catch (err) {
         log.error({ err }, 'Error ejecutando comando');
       }
